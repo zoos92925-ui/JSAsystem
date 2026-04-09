@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSA 위험성 평가 시스템</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f4f6f9; color: #1a1a1a; font-size: 14px; }
+.page-wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 60px; }
+
+/* 헤더 */
+.form-header { background: #1a3a5c; color: #fff; border-radius: 10px 10px 0 0; padding: 20px 28px; display: flex; align-items: center; gap: 16px; }
+.form-header .logo { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+.form-header .subtitle { font-size: 13px; color: #a8c4e0; margin-top: 2px; }
+.header-badge { margin-left: auto; font-size: 12px; font-weight: 700; padding: 4px 14px; border-radius: 20px; }
+.header-badge.grade-A { background: #7b2fff; }
+.header-badge.grade-B { background: #e67e22; }
+.header-badge.grade-C { background: #2980b9; }
+.header-badge.grade-D { background: #27ae60; }
+
+/* 폼 */
+.form-body { background: #fff; border: 1px solid #dde3ea; border-top: none; border-radius: 0 0 10px 10px; padding: 28px; }
+.section-title { font-size: 13px; font-weight: 700; color: #1a3a5c; background: #eaf1fb; border-left: 4px solid #1a3a5c; padding: 6px 12px; margin-bottom: 14px; border-radius: 0 4px 4px 0; }
+
+/* 기본정보 */
+.info-grid { display: grid; gap: 12px; margin-bottom: 24px; }
+.field-group { display: flex; flex-direction: column; gap: 5px; }
+.field-group label { font-size: 12px; font-weight: 700; color: #4a5568; }
+.field-group label .required { color: #e53e3e; margin-left: 2px; }
+.field-group input, .field-group select { height: 36px; border: 1px solid #cbd5e0; border-radius: 6px; padding: 0 10px; font-size: 13px; color: #1a1a1a; background: #fff; width: 100%; }
+.field-group input:focus, .field-group select:focus { outline: none; border-color: #1a3a5c; box-shadow: 0 0 0 2px rgba(26,58,92,0.12); }
+.field-group input[readonly] { background: #f7f9fc; color: #4a5568; }
+.field-group .hint { font-size: 11px; color: #8a9bb0; margin-top: 2px; }
+
+/* 평가팀 */
+.team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+.team-box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; }
+.team-box .team-label { font-size: 12px; font-weight: 700; color: #4a5568; margin-bottom: 8px; }
+.team-box textarea { width: 100%; border: 1px solid #cbd5e0; border-radius: 6px; padding: 8px 10px; font-size: 13px; resize: none; height: 64px; font-family: inherit; }
+.team-box textarea:focus { outline: none; border-color: #1a3a5c; }
+
+/* 공통 테이블 */
+.jsa-table-wrap { overflow-x: auto; margin-bottom: 20px; }
+table.jsa-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.jsa-table th { background: #1a3a5c; color: #fff; padding: 7px 8px; font-weight: 600; font-size: 11px; text-align: center; border: 1px solid #2a4a6c; white-space: nowrap; }
+.jsa-table th.orange { background: #b84a08; }
+.jsa-table th.purple { background: #5b21b6; }
+.jsa-table td { border: 1px solid #dde3ea; padding: 6px 7px; vertical-align: top; }
+.jsa-table tr:nth-child(even) td { background: #f9fbfd; }
+.jsa-table td.no { text-align: center; font-weight: 700; color: #4a5568; width: 32px; vertical-align: middle; }
+.jsa-table select, .jsa-table input[type="text"], .jsa-table input[type="number"] { border: 1px solid #cbd5e0; border-radius: 4px; padding: 3px 6px; font-size: 12px; background: #fff; width: 100%; font-family: inherit; }
+.jsa-table textarea { border: 1px solid #cbd5e0; border-radius: 4px; padding: 4px 6px; font-size: 12px; resize: none; width: 100%; font-family: inherit; }
+
+/* 위험분류 태그 */
+.tag-area { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 5px; min-height: 22px; }
+.tag { background: #eaf1fb; color: #1a3a5c; border-radius: 10px; font-size: 11px; padding: 2px 7px; display: flex; align-items: center; gap: 3px; }
+.tag .remove-tag { cursor: pointer; color: #8a9bb0; font-size: 12px; line-height: 1; }
+.tag .remove-tag:hover { color: #e53e3e; }
+.add-tag-btn { background: #fff; border: 1px dashed #cbd5e0; border-radius: 10px; font-size: 11px; padding: 2px 7px; cursor: pointer; color: #4a5568; white-space: nowrap; }
+.add-tag-btn:hover { border-color: #1a3a5c; color: #1a3a5c; }
+
+/* 잠재위험요소 체크박스 */
+.hazard-checklist { display: flex; flex-direction: column; gap: 3px; margin-bottom: 5px; }
+.hazard-check-item { display: flex; align-items: flex-start; gap: 5px; font-size: 11px; line-height: 1.45; cursor: pointer; padding: 2px 0; }
+.hazard-check-item input[type="checkbox"] { margin-top: 2px; flex-shrink: 0; accent-color: #1a3a5c; cursor: pointer; }
+.hazard-check-item span { color: #2d3748; }
+.hazard-check-item input[type="checkbox"]:checked + span { color: #1a3a5c; font-weight: 600; }
+.hazard-empty-msg { font-size: 11px; color: #a0aec0; font-style: italic; display: block; padding: 4px 2px; }
+.hazard-custom-row { display: flex; align-items: center; gap: 4px; margin-top: 5px; padding-top: 5px; border-top: 1px dashed #e2e8f0; }
+.hazard-custom-row input[type="text"] { flex: 1; height: 26px; font-size: 11px; border: 1px solid #cbd5e0; border-radius: 4px; padding: 0 6px; font-family: inherit; }
+.hazard-custom-add-btn { background: #eaf1fb; border: 1px solid #b8d0eb; border-radius: 4px; color: #1a3a5c; font-size: 11px; padding: 3px 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+.hazard-custom-add-btn:hover { background: #d4e6f8; }
+
+/* B/C/D 위험성 수준 라디오 */
+.risk-level-group { display: flex; flex-direction: column; gap: 3px; align-items: center; }
+.risk-radio { display: flex; align-items: center; cursor: pointer; }
+.risk-radio input[type="radio"] { display: none; }
+.risk-badge { padding: 2px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; border: 1.5px solid; cursor: pointer; transition: all 0.12s; }
+.risk-badge.upper { border-color: #c53030; color: #c53030; }
+.risk-badge.upper.checked { background: #c53030; color: #fff; }
+.risk-badge.middle { border-color: #d69e2e; color: #b7791f; }
+.risk-badge.middle.checked { background: #d69e2e; color: #fff; }
+.risk-badge.lower { border-color: #276749; color: #276749; }
+.risk-badge.lower.checked { background: #276749; color: #fff; }
+
+/* B/C/D 감소대책 */
+.countermeasure-area { min-height: 56px; }
+.countermeasure-area.locked { background: #f7f9fc; border-radius: 4px; display: flex; align-items: center; justify-content: center; border: 1px dashed #e2e8f0; }
+.countermeasure-area.locked .lock-msg { font-size: 11px; color: #a0aec0; }
+.countermeasure-area textarea { min-height: 56px; }
+
+/* A등급 위험도 점수 */
+.score-cell { text-align: center; vertical-align: middle; }
+.score-cell input[type="number"] { width: 46px; text-align: center; }
+.risk-score-display { display: inline-block; min-width: 32px; text-align: center; font-weight: 700; font-size: 13px; padding: 2px 5px; border-radius: 5px; }
+.rs-low  { background: #c6f6d5; color: #276749; }
+.rs-mid  { background: #fefcbf; color: #7b6004; }
+.rs-high { background: #fed7d7; color: #c53030; }
+.rs-vhigh{ background: #fbb6ce; color: #97266d; }
+
+/* A등급 급소 체크 */
+.keypoint-check { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; cursor: pointer; }
+.keypoint-check input[type="checkbox"] { accent-color: #7b2fff; width: 15px; height: 15px; cursor: pointer; }
+
+/* A등급 개선조치 확인 */
+.improve-check-group { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.improve-opt { font-size: 10px; padding: 3px 4px; border-radius: 8px; border: 1.5px solid #cbd5e0; color: #4a5568; cursor: pointer; text-align: center; transition: all 0.1s; }
+.improve-opt:hover { border-color: #718096; }
+.improve-opt.sel-yes { border-color: #276749; background: #276749; color: #fff; font-weight: 700; }
+.improve-opt.sel-no  { border-color: #c53030; background: #c53030; color: #fff; font-weight: 700; }
+.improve-opt.sel-na  { border-color: #718096; background: #718096; color: #fff; font-weight: 700; }
+
+/* 행 추가/삭제 */
+.table-actions { display: flex; gap: 10px; margin-bottom: 24px; }
+.btn-add-row { background: #eaf1fb; color: #1a3a5c; border: 1px solid #b8d0eb; border-radius: 6px; padding: 7px 16px; font-size: 13px; cursor: pointer; }
+.btn-add-row:hover { background: #d4e6f8; }
+.btn-del-row { background: #fff5f5; color: #c53030; border: 1px solid #fed7d7; border-radius: 6px; padding: 7px 16px; font-size: 13px; cursor: pointer; }
+.btn-del-row:hover { background: #ffe4e4; }
+
+/* 하단 버튼 */
+.form-footer { display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid #e2e8f0; padding-top: 20px; margin-top: 8px; }
+.btn-save { background: #fff; color: #1a3a5c; border: 1.5px solid #1a3a5c; border-radius: 7px; padding: 10px 24px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.btn-save:hover { background: #eaf1fb; }
+.btn-submit { background: #1a3a5c; color: #fff; border: none; border-radius: 7px; padding: 10px 28px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.btn-submit:hover { background: #163050; }
+
+/* 위험분류 선택 모달 */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: center; justify-content: center; }
+.modal-overlay.active { display: flex; }
+.modal { background: #fff; border-radius: 12px; padding: 24px; width: 360px; box-shadow: 0 4px 32px rgba(0,0,0,0.18); max-height: 90vh; overflow-y: auto; }
+.modal h3 { font-size: 15px; font-weight: 700; margin-bottom: 5px; color: #1a3a5c; }
+.modal-desc { font-size: 12px; color: #718096; margin-bottom: 14px; }
+.modal .tag-options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.modal .tag-opt { border: 1.5px solid #cbd5e0; border-radius: 16px; padding: 5px 14px; font-size: 12px; cursor: pointer; }
+.modal .tag-opt.selected { border-color: #1a3a5c; background: #eaf1fb; color: #1a3a5c; font-weight: 700; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 8px; }
+.modal-footer button { border-radius: 6px; padding: 8px 18px; font-size: 13px; cursor: pointer; font-family: inherit; }
+.modal-cancel { background: #fff; border: 1px solid #cbd5e0; color: #4a5568; }
+.modal-confirm { background: #1a3a5c; border: none; color: #fff; font-weight: 700; }
+
+/* A등급 배너 */
+.grade-a-banner { background: #f3eeff; border: 1.5px solid #c4b5fd; border-radius: 8px; padding: 10px 16px; margin-bottom: 18px; font-size: 12px; color: #5b21b6; display: flex; align-items: center; gap: 8px; }
+
+/* 토스트 */
+.toast { display: none; position: fixed; bottom: 32px; right: 32px; background: #1a3a5c; color: #fff; border-radius: 8px; padding: 14px 24px; font-size: 14px; font-weight: 600; z-index: 200; }
+.toast.show { display: block; animation: fadeInUp 0.2s; }
+@keyframes fadeInUp { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+
+@media (max-width: 700px) {
+  .info-grid { grid-template-columns: 1fr 1fr !important; }
+  .team-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .info-grid { grid-template-columns: 1fr !important; }
+}
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="form-header">
+    <div>
+      <div class="logo">JSA 위험성 평가</div>
+      <div class="subtitle">Job Safety Analysis — 작업안전분석 위험성평가서</div>
+    </div>
+    <div class="header-badge grade-B" id="header-badge">B등급</div>
+  </div>
+
+  <div class="form-body">
+
+    <div class="section-title">기본 정보</div>
+    <div class="info-grid" style="grid-template-columns: repeat(4,1fr);">
+      <div class="field-group">
+        <label>작업등급<span class="required">*</span></label>
+        <select id="work-grade" onchange="onGradeChange(this.value)">
+          <option value="A">A등급</option>
+          <option value="B" selected>B등급</option>
+          <option value="C">C등급</option>
+          <option value="D">D등급</option>
+        </select>
+        <span class="hint">허가서 작성 시 자동 연계</span>
+      </div>
+      <div class="field-group" style="grid-column: span 2;">
+        <label>작업내용<span class="required">*</span></label>
+        <input type="text" id="work-content" placeholder="예) 신규 흡착탑 설치" />
+        <span class="hint">허가서 작업내용 자동 입력</span>
+      </div>
+      <div class="field-group">
+        <label>작성 일자<span class="required">*</span></label>
+        <input type="date" id="work-date" />
+      </div>
+    </div>
+    <div class="info-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+      <div class="field-group">
+        <label>작업 장소<span class="required">*</span></label>
+        <input type="text" id="work-place" placeholder="예) MLB-A 옥상" />
+      </div>
+      <div class="field-group">
+        <label>협력사명<span class="required">*</span></label>
+        <input type="text" id="company-name" readonly placeholder="허가서에서 자동 입력" />
+        <span class="hint">허가서 내용 자동 입력</span>
+      </div>
+      <div class="field-group">
+        <label>작성자<span class="required">*</span></label>
+        <input type="text" id="writer-name" readonly placeholder="신청자 자동 입력" />
+        <span class="hint">허가서 내용 자동 입력</span>
+      </div>
+    </div>
+
+    <div class="section-title">위험성 평가팀 구성</div>
+    <div class="team-grid">
+      <div class="team-box">
+        <div class="team-label">공사 담당자 (당사 담당자)<span style="color:#e53e3e;margin-left:2px;">*</span></div>
+        <textarea id="manager-name" placeholder="예) 000 프로&#10;허가서 내용 자동 입력 (직접 수정 가능)"></textarea>
+      </div>
+      <div class="team-box">
+        <div class="team-label">협력사 작업자<span style="color:#e53e3e;margin-left:2px;">*</span></div>
+        <textarea id="worker-names" placeholder="예) 000 과장, 000 사원&#10;직접 입력 (필수 입력 항목)"></textarea>
+      </div>
+    </div>
+
+    <div class="section-title">작업 단계별 위험성 평가 (JSA)</div>
+    <div id="grade-banner-wrap"></div>
+
+    <!-- B/C/D 등급 테이블 -->
+    <div id="bcd-table-section">
+      <div style="font-size:12px;color:#8a9bb0;margin-bottom:10px;line-height:1.7;">
+        ※ <strong style="color:#1a3a5c;">위험분류</strong>를 선택하면 해당 항목의 잠재 위험 요소가 체크박스 목록으로 자동 표시됩니다.
+        &nbsp;|&nbsp; 위험성 수준 <span style="font-weight:700;color:#c53030;">상(上)</span> 선택 시 감소대책 입력란이 활성화됩니다.
+      </div>
+      <div class="jsa-table-wrap">
+        <table class="jsa-table" id="bcd-jsa-table" style="min-width:860px;">
+          <colgroup>
+            <col style="width:32px"><col style="width:80px"><col style="width:115px">
+            <col style="width:130px"><col style="width:210px"><col style="width:90px"><col style="width:210px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th rowspan="2">No</th>
+              <th rowspan="2">구분</th>
+              <th rowspan="2">작업 종류</th>
+              <th rowspan="2">위험분류</th>
+              <th rowspan="2">잠재 위험 요소</th>
+              <th class="orange">위험성<br>수준 판단</th>
+              <th rowspan="2">위험성 감소대책<br><span style="font-weight:400;font-size:10px;">(수준 '상' 선택 시 활성화)</span></th>
+            </tr>
+            <tr>
+              <th class="orange" style="font-size:10px;">상 / 중 / 하</th>
+            </tr>
+          </thead>
+          <tbody id="bcd-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-actions">
+        <button class="btn-add-row" onclick="addBcdRow()">+ 항목 추가</button>
+        <button class="btn-del-row" onclick="deleteBcdLastRow()">마지막 행 삭제</button>
+      </div>
+    </div>
+
+    <!-- A등급 테이블 -->
+    <div id="a-table-section" style="display:none;">
+      <div style="font-size:12px;color:#8a9bb0;margin-bottom:10px;line-height:1.7;">
+        ※ <strong style="color:#1a3a5c;">위험분류</strong>를 선택하면 잠재 위험 요소가 체크박스 목록으로 자동 표시됩니다.
+        &nbsp;|&nbsp; <strong>위험도</strong> = 가능성(1~5) × 심각성(1~5)
+        &nbsp;|&nbsp; <span style="color:#5b21b6;font-weight:700;">급소 POINT</span>: 핵심 안전조치 이행 여부 확인
+      </div>
+      <div class="jsa-table-wrap">
+        <table class="jsa-table" id="a-jsa-table" style="min-width:1100px;">
+          <colgroup>
+            <col style="width:30px"><col style="width:68px"><col style="width:95px">
+            <col style="width:100px"><col style="width:110px"><col style="width:160px">
+            <col style="width:40px"><col style="width:40px"><col style="width:46px">
+            <col style="width:52px"><col style="width:150px"><col style="width:68px">
+            <col style="width:40px"><col style="width:40px"><col style="width:46px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th rowspan="2">No</th>
+              <th rowspan="2">구분</th>
+              <th rowspan="2">작업종류</th>
+              <th rowspan="2">위험분류</th>
+              <th rowspan="2">작업내용</th>
+              <th rowspan="2">잠재 위험 요소</th>
+              <th class="orange" colspan="3">현재 위험성</th>
+              <th class="purple" rowspan="2">급소<br>POINT<br>체크</th>
+              <th rowspan="2">감소대책 및 개선조치</th>
+              <th rowspan="2">개선조치<br>여부 확인</th>
+              <th class="orange" colspan="3">개선 후 위험성</th>
+            </tr>
+            <tr>
+              <th class="orange" style="font-size:10px;">가능성</th>
+              <th class="orange" style="font-size:10px;">심각성</th>
+              <th class="orange" style="font-size:10px;">위험도</th>
+              <th class="orange" style="font-size:10px;">가능성</th>
+              <th class="orange" style="font-size:10px;">심각성</th>
+              <th class="orange" style="font-size:10px;">위험도</th>
+            </tr>
+          </thead>
+          <tbody id="a-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-actions">
+        <button class="btn-add-row" onclick="addARow()">+ 항목 추가</button>
+        <button class="btn-del-row" onclick="deleteALastRow()">마지막 행 삭제</button>
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <button class="btn-save" onclick="saveDraft()">임시 저장</button>
+      <button class="btn-submit" onclick="submitForm()">제출 및 작업허가서 연계</button>
+    </div>
+  </div>
+</div>
+
+<!-- 위험분류 선택 모달 -->
+<div class="modal-overlay" id="tag-modal">
+  <div class="modal">
+    <h3>위험분류 선택</h3>
+    <p class="modal-desc">선택한 위험분류에 따라 잠재 위험 요소 체크리스트가 자동으로 표시됩니다. (복수 선택 가능)</p>
+    <div class="tag-options" id="tag-options-list"></div>
+    <div class="modal-footer">
+      <button class="modal-cancel" onclick="closeTagModal()">취소</button>
+      <button class="modal-confirm" onclick="confirmTags()">확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+   데이터
+================================================================ */
+const RISK_CATEGORIES = ['추락','협착','충돌','낙화','폭발','화재','전도','감전','화학물질','소음','진동','근골격계','기타'];
+const WORK_TYPES  = ['고소작업','화기작업','화학물질 작업','밀폐공간 작업','전기작업','굴착작업','중장비 작업','해당없음'];
+const WORK_PHASES = ['작업 전','작업 중','작업 후'];
+
+const HAZARD_MAP = {
+  '추락': [
+    '사다리 작업 중 추락 위험',
+    '고소작업대(리프트) 작업 중 추락 위험',
+    '지면으로부터 2m 이상 고소작업 중 추락',
+    '개구부 및 슬래브 단부에서의 추락 위험',
+    '지붕·옥상 작업 중 단부 추락 위험',
+    '비계·발판 불안정으로 인한 추락',
+    '안전대 미착용으로 인한 추락',
+  ],
+  '협착': [
+    '회전체·기계 동작부에 신체 협착 위험',
+    '이동 장비(지게차·크레인) 사이 협착',
+    '문·도어 개폐 시 손가락 협착',
+    '유압·공압 배관 작업 중 협착',
+    '조립·해체 작업 중 부재 사이 협착',
+  ],
+  '충돌': [
+    '이동 중 장애물·구조물 충돌',
+    '중장비 후진 시 작업자와 충돌',
+    '자재 운반 중 통행자와 충돌',
+    '크레인 인양물 스윙 충돌',
+    '차량·지게차 작업구역 내 충돌',
+  ],
+  '낙화': [
+    '고소 작업 중 공구·자재 낙하',
+    '크레인 인양 중 화물 낙하',
+    '비계·가시설 해체 자재 낙하',
+    '지붕 작업 중 부자재 낙하',
+    '볼트·너트 등 소형 부품 낙하',
+  ],
+  '폭발': [
+    '가연성 가스 누출로 인한 폭발',
+    '화기 작업 중 인화성 물질 폭발',
+    '압력용기·배관 과압 폭발',
+    '밀폐공간 가연성 증기 축적 폭발',
+    '전기 아크·스파크로 인한 폭발',
+  ],
+  '화재': [
+    '용접·절단 불꽃으로 인한 화재',
+    '인화성 물질 취급 중 화재',
+    '전기 합선·과부하로 인한 화재',
+    '그라인더 스파크로 인한 화재',
+    '가연성 폐기물 방치로 인한 화재',
+  ],
+  '전도': [
+    '이동 중 바닥 미끄럼으로 전도',
+    '작업 중 헛디딤으로 인한 전도',
+    '계단·경사로 이동 시 전도',
+    '케이블·호스 걸림으로 인한 전도',
+    '비·눈 등 기상 악화로 인한 전도',
+  ],
+  '감전': [
+    '충전 전로 접촉으로 인한 감전',
+    '절연 불량 공구·기기 사용 중 감전',
+    '습기·우천 환경 내 전기작업 감전',
+    '접지 미실시 장비 접촉으로 감전',
+    '고전압 근접 작업 중 감전',
+  ],
+  '화학물질': [
+    '화학물질 피부·눈 접촉으로 인한 부식',
+    '유해 증기·가스 흡입으로 인한 건강장해',
+    '화학물질 누출·유출로 인한 환경 오염',
+    '보호구 미착용으로 인한 화학물질 노출',
+    '혼합 금지 물질 접촉으로 인한 반응 위험',
+  ],
+  '소음': [
+    '장시간 소음 노출로 인한 청력 손실',
+    '충격 소음(타격·폭음)으로 인한 급성 청력 손상',
+    '소음으로 인한 의사소통 방해 및 사고 위험',
+  ],
+  '진동': [
+    '전동공구 장시간 사용으로 인한 수부 진동 장해',
+    '진동 장비 탑승·조작으로 인한 전신 진동 노출',
+    '진동에 의한 체결부 이완 및 구조물 손상',
+  ],
+  '근골격계': [
+    '중량물 수작업 취급으로 인한 요통',
+    '자재 이동 중 근골격계 부상',
+    '부적절한 작업 자세로 인한 근골격계 손상',
+    '반복 작업으로 인한 누적 외상성 장해',
+  ],
+  '기타': [
+    '작업 전 보호구 미착용으로 인한 안전사고',
+    '안전수칙 미준수로 인한 부상 위험',
+    '기상 악화(강풍·강우·폭염) 중 작업 위험',
+    '안전교육 미이수자의 무단 작업',
+  ],
+};
+
+/* ================================================================
+   상태
+================================================================ */
+let currentGrade  = 'B';
+let bcdRowCount   = 0;
+let aRowCount     = 0;
+let activeTagCell = null;   // {tableType, rowId}
+let selectedTags  = [];
+
+/* ================================================================
+   등급 전환
+================================================================ */
+function onGradeChange(grade) {
+  currentGrade = grade;
+  const badge = document.getElementById('header-badge');
+  badge.textContent = grade + '등급';
+  badge.className = 'header-badge grade-' + grade;
+
+  const bw = document.getElementById('grade-banner-wrap');
+  if (grade === 'A') {
+    document.getElementById('bcd-table-section').style.display = 'none';
+    document.getElementById('a-table-section').style.display   = '';
+    bw.innerHTML = `<div class="grade-a-banner"><span style="font-size:15px;">★</span>&nbsp;A등급 양식 — 현재 위험성(가능성×심각성), 급소 POINT 체크, 개선조치 여부 확인, 개선 후 위험성 항목이 포함된 상세 양식입니다.</div>`;
+  } else {
+    document.getElementById('bcd-table-section').style.display = '';
+    document.getElementById('a-table-section').style.display   = 'none';
+    bw.innerHTML = '';
+  }
+}
+
+/* ================================================================
+   위험분류 모달
+================================================================ */
+function openTagModal(tableType, rowId) {
+  activeTagCell = { tableType, rowId };
+  const areaId = tableType === 'a' ? `a-tags-${rowId}` : `bcd-tags-${rowId}`;
+  const existing = Array.from(document.querySelectorAll(`#${areaId} .tag`)).map(t => t.dataset.val);
+  selectedTags = [...existing];
+
+  const container = document.getElementById('tag-options-list');
+  container.innerHTML = RISK_CATEGORIES.map(cat =>
+    `<div class="tag-opt${selectedTags.includes(cat) ? ' selected' : ''}" onclick="toggleTag('${cat}',this)">${cat}</div>`
+  ).join('');
+  document.getElementById('tag-modal').classList.add('active');
+}
+
+function toggleTag(val, el) {
+  if (selectedTags.includes(val)) {
+    selectedTags = selectedTags.filter(t => t !== val);
+    el.classList.remove('selected');
+  } else {
+    selectedTags.push(val);
+    el.classList.add('selected');
+  }
+}
+
+function confirmTags() {
+  if (!activeTagCell) return;
+  const { tableType, rowId } = activeTagCell;
+  const areaId = tableType === 'a' ? `a-tags-${rowId}` : `bcd-tags-${rowId}`;
+  const area = document.getElementById(areaId);
+  area.innerHTML = selectedTags.map(t =>
+    `<span class="tag" data-val="${t}">${t}<span class="remove-tag" onclick="removeTag('${tableType}',${rowId},'${t}')">×</span></span>`
+  ).join('');
+  rebuildHazardList(tableType, rowId, selectedTags);
+  closeTagModal();
+}
+
+function removeTag(tableType, rowId, val) {
+  const areaId = tableType === 'a' ? `a-tags-${rowId}` : `bcd-tags-${rowId}`;
+  const area   = document.getElementById(areaId);
+  const tag    = area.querySelector(`[data-val="${val}"]`);
+  if (tag) tag.remove();
+  const remaining = Array.from(area.querySelectorAll('.tag')).map(t => t.dataset.val);
+  rebuildHazardList(tableType, rowId, remaining);
+}
+
+function closeTagModal() {
+  document.getElementById('tag-modal').classList.remove('active');
+  activeTagCell = null;
+  selectedTags  = [];
+}
+
+/* ================================================================
+   잠재 위험 요소 체크박스 재구성
+================================================================ */
+function rebuildHazardList(tableType, rowId, categories) {
+  const hazardId  = tableType === 'a' ? `a-hazard-${rowId}` : `bcd-hazard-${rowId}`;
+  const container = document.getElementById(hazardId);
+  if (!container) return;
+
+  if (!categories || categories.length === 0) {
+    container.innerHTML = `<span class="hazard-empty-msg">위험분류를 선택하면 목록이 표시됩니다.</span>`;
+    return;
+  }
+
+  // 중복 제거 후 전체 항목 수집
+  const seen = new Set();
+  const allItems = [];
+  categories.forEach(cat => {
+    (HAZARD_MAP[cat] || []).forEach(item => {
+      if (!seen.has(item)) { seen.add(item); allItems.push(item); }
+    });
+  });
+
+  const prefix = `${tableType}-hz-${rowId}`;
+  const listHtml = allItems.map((item, idx) =>
+    `<label class="hazard-check-item">
+      <input type="checkbox" id="${prefix}-${idx}">
+      <span>${item}</span>
+    </label>`
+  ).join('');
+
+  container.innerHTML = `
+    <div class="hazard-checklist" id="${prefix}-list">${listHtml}</div>
+    <div class="hazard-custom-row">
+      <input type="text" id="${prefix}-custom" placeholder="직접 입력 후 추가">
+      <button class="hazard-custom-add-btn" onclick="addCustomHazard('${prefix}')">+ 추가</button>
+    </div>`;
+}
+
+function addCustomHazard(prefix) {
+  const input = document.getElementById(`${prefix}-custom`);
+  const val = (input.value || '').trim();
+  if (!val) return;
+  const list = document.getElementById(`${prefix}-list`);
+  if (!list) return;
+  const uid = prefix + '-u' + Date.now();
+  const label = document.createElement('label');
+  label.className = 'hazard-check-item';
+  label.innerHTML = `<input type="checkbox" id="${uid}" checked><span>${val}</span>`;
+  list.appendChild(label);
+  input.value = '';
+}
+
+/* ================================================================
+   B/C/D 행
+================================================================ */
+function createBcdRow(no) {
+  const tr = document.createElement('tr');
+  tr.dataset.rowId = no;
+  tr.innerHTML = `
+    <td class="no">${no}</td>
+    <td><select style="width:100%;">${WORK_PHASES.map(p=>`<option>${p}</option>`).join('')}</select></td>
+    <td><select style="width:100%;">${WORK_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></td>
+    <td>
+      <div class="tag-area" id="bcd-tags-${no}"></div>
+      <button class="add-tag-btn" onclick="openTagModal('bcd',${no})">+ 위험분류 추가</button>
+    </td>
+    <td>
+      <div id="bcd-hazard-${no}">
+        <span class="hazard-empty-msg">위험분류를 선택하면 목록이 표시됩니다.</span>
+      </div>
+    </td>
+    <td style="text-align:center;vertical-align:middle;">
+      <div class="risk-level-group">
+        <label class="risk-radio"><input type="radio" name="bcd-risk-${no}" value="upper" onchange="onBcdRiskChange(${no},'upper')"><span class="risk-badge upper" id="bcd-rb-upper-${no}">상</span></label>
+        <label class="risk-radio"><input type="radio" name="bcd-risk-${no}" value="middle" onchange="onBcdRiskChange(${no},'middle')"><span class="risk-badge middle" id="bcd-rb-middle-${no}">중</span></label>
+        <label class="risk-radio"><input type="radio" name="bcd-risk-${no}" value="lower" onchange="onBcdRiskChange(${no},'lower')"><span class="risk-badge lower" id="bcd-rb-lower-${no}">하</span></label>
+      </div>
+    </td>
+    <td>
+      <div class="countermeasure-area locked" id="bcd-cm-${no}">
+        <span class="lock-msg">위험성 수준 '상' 선택 시 입력 가능</span>
+      </div>
+    </td>`;
+  return tr;
+}
+
+function addBcdRow() {
+  bcdRowCount++;
+  document.getElementById('bcd-tbody').appendChild(createBcdRow(bcdRowCount));
+}
+function deleteBcdLastRow() {
+  const tb = document.getElementById('bcd-tbody');
+  if (tb.rows.length > 1) { tb.deleteRow(tb.rows.length - 1); bcdRowCount--; }
+  else showToast('최소 1개 항목은 유지되어야 합니다.');
+}
+function onBcdRiskChange(no, level) {
+  ['upper','middle','lower'].forEach(l => {
+    const el = document.getElementById(`bcd-rb-${l}-${no}`);
+    if (el) el.classList.toggle('checked', l === level);
+  });
+  const cm = document.getElementById(`bcd-cm-${no}`);
+  if (level === 'upper') {
+    cm.classList.remove('locked');
+    cm.innerHTML = `<textarea rows="4" placeholder="위험성 감소대책을 입력하세요&#10;예) 안전대 착용 및 안전망 설치, 작업 전 안전점검 실시"></textarea>`;
+  } else {
+    cm.classList.add('locked');
+    cm.innerHTML = `<span class="lock-msg">위험성 수준 '상' 선택 시 입력 가능</span>`;
+  }
+}
+
+/* ================================================================
+   A등급 행
+================================================================ */
+function calcScore(pId, sId, dispId) {
+  const p = parseInt(document.getElementById(pId).value) || 0;
+  const s = parseInt(document.getElementById(sId).value) || 0;
+  const score = p * s;
+  const el = document.getElementById(dispId);
+  if (!el) return;
+  el.textContent = (p && s) ? score : '-';
+  el.className = 'risk-score-display';
+  if (score >= 20)      el.className += ' rs-vhigh';
+  else if (score >= 10) el.className += ' rs-high';
+  else if (score >= 5)  el.className += ' rs-mid';
+  else if (score >= 1)  el.className += ' rs-low';
+}
+
+function setImprove(no, val) {
+  ['yes','no','na'].forEach(opt => {
+    const el = document.getElementById(`a-imp-${no}-${opt}`);
+    if (el) {
+      el.classList.remove('sel-yes','sel-no','sel-na');
+      if (opt === val) el.classList.add(`sel-${val}`);
+    }
+  });
+}
+
+function createARow(no) {
+  const tr = document.createElement('tr');
+  tr.dataset.rowId = no;
+  tr.innerHTML = `
+    <td class="no">${no}</td>
+    <td><select style="width:100%;">${WORK_PHASES.map(p=>`<option>${p}</option>`).join('')}</select></td>
+    <td><select style="width:100%;">${WORK_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></td>
+    <td>
+      <div class="tag-area" id="a-tags-${no}"></div>
+      <button class="add-tag-btn" onclick="openTagModal('a',${no})">+ 추가</button>
+    </td>
+    <td><textarea rows="3" placeholder="작업 세부 내용&#10;예) 흡착탑 배관 연결"></textarea></td>
+    <td>
+      <div id="a-hazard-${no}">
+        <span class="hazard-empty-msg">위험분류를 선택하면 목록이 표시됩니다.</span>
+      </div>
+    </td>
+    <td class="score-cell">
+      <input type="number" id="a-p1-${no}" min="1" max="5" placeholder="1~5"
+        oninput="calcScore('a-p1-${no}','a-s1-${no}','a-sc1-${no}')">
+    </td>
+    <td class="score-cell">
+      <input type="number" id="a-s1-${no}" min="1" max="5" placeholder="1~5"
+        oninput="calcScore('a-p1-${no}','a-s1-${no}','a-sc1-${no}')">
+    </td>
+    <td class="score-cell"><span class="risk-score-display" id="a-sc1-${no}">-</span></td>
+    <td style="text-align:center;vertical-align:middle;">
+      <label class="keypoint-check">
+        <input type="checkbox" id="a-kp-${no}">
+        <span>확인</span>
+      </label>
+    </td>
+    <td><textarea rows="3" placeholder="감소대책 및 개선조치 입력&#10;예) 안전대 착용, 안전망 설치"></textarea></td>
+    <td>
+      <div class="improve-check-group">
+        <div class="improve-opt" id="a-imp-${no}-yes" onclick="setImprove(${no},'yes')">완료</div>
+        <div class="improve-opt" id="a-imp-${no}-no"  onclick="setImprove(${no},'no')">미완료</div>
+        <div class="improve-opt" id="a-imp-${no}-na"  onclick="setImprove(${no},'na')">해당없음</div>
+      </div>
+    </td>
+    <td class="score-cell">
+      <input type="number" id="a-p2-${no}" min="1" max="5" placeholder="1~5"
+        oninput="calcScore('a-p2-${no}','a-s2-${no}','a-sc2-${no}')">
+    </td>
+    <td class="score-cell">
+      <input type="number" id="a-s2-${no}" min="1" max="5" placeholder="1~5"
+        oninput="calcScore('a-p2-${no}','a-s2-${no}','a-sc2-${no}')">
+    </td>
+    <td class="score-cell"><span class="risk-score-display" id="a-sc2-${no}">-</span></td>`;
+  return tr;
+}
+
+function addARow() {
+  aRowCount++;
+  document.getElementById('a-tbody').appendChild(createARow(aRowCount));
+}
+function deleteALastRow() {
+  const tb = document.getElementById('a-tbody');
+  if (tb.rows.length > 1) { tb.deleteRow(tb.rows.length - 1); aRowCount--; }
+  else showToast('최소 1개 항목은 유지되어야 합니다.');
+}
+
+/* ================================================================
+   유틸
+================================================================ */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+function saveDraft() { showToast('임시 저장되었습니다.'); }
+
+function submitForm() {
+  const req = [
+    { id:'work-content', name:'작업내용' },
+    { id:'work-place',   name:'작업 장소' },
+    { id:'work-date',    name:'작성 일자' },
+    { id:'worker-names', name:'협력사 작업자' },
+  ];
+  for (const f of req) {
+    const el = document.getElementById(f.id);
+    if (!el.value.trim()) { showToast(`[${f.name}] 항목은 필수 입력입니다.`); el.focus(); return; }
+  }
+  if (currentGrade !== 'A') {
+    for (const row of document.querySelectorAll('#bcd-tbody tr')) {
+      if (!Array.from(row.querySelectorAll('input[type="radio"]')).some(r => r.checked)) {
+        showToast(`${row.dataset.rowId}번 항목의 위험성 수준을 선택해주세요.`); return;
+      }
+    }
+  }
+  showToast('JSA 위험성평가가 제출되었습니다. 작업허가서와 연계됩니다.');
+}
+
+/* ================================================================
+   초기화
+================================================================ */
+const t = new Date();
+document.getElementById('work-date').value =
+  `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+document.getElementById('company-name').value = '유니온환경(주)';
+document.getElementById('writer-name').value  = '홍길동 과장';
+document.getElementById('manager-name').value = '김철수 프로';
+
+addBcdRow(); addBcdRow(); addBcdRow();
+addARow();   addARow();   addARow();
+</script>
+</body>
+</html>
